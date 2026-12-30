@@ -449,7 +449,7 @@ export default function ControlPanel({
                     onChange={(e) => onToggleShowWatermark(e.target.checked)}
                     className="h-4 w-4 accent-[#ff5d9e]"
                   />
-                  Stempel MochiBooth
+                  Stempel DonadBooth
                 </label>
               </div>
 

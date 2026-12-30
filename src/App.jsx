@@ -245,7 +245,7 @@ export default function App() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `mochibooth-${frameId}-${width}x${height}.${ext}`;
+      a.download = `donadbooth-${frameId}-${width}x${height}.${ext}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -268,11 +268,11 @@ export default function App() {
         scale: dims.scale,
         format: 'image/png',
       });
-      const file = new File([blob], `mochibooth-${frameId}.png`, { type: 'image/png' });
+      const file = new File([blob], `donadbooth-${frameId}.png`, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title: 'MochiBooth Photo Strip',
-          text: caption || 'Lihat hasil photobooth lucuku dari MochiBooth!',
+          title: 'DonadBooth Photo Strip',
+          text: caption || 'Lihat hasil photobooth lucuku dari DonadBooth!',
           files: [file],
         });
       } else {
@@ -528,7 +528,7 @@ export default function App() {
 
       {/* Footer */}
       <footer className="mt-10 px-4 text-center text-xs font-semibold text-[#8a7294]">
-        Dibuat dengan ♡ untuk kenangan manis — <span className="font-display font-bold text-[#e63f83]">MochiBooth</span> · Siap terhubung ke GitHub & Supabase
+        Dibuat dengan ♡ untuk kenangan manis — <span className="font-display font-bold text-[#e63f83]">DonadBooth</span> · Siap terhubung ke GitHub & Supabase
       </footer>
 
       {/* Supabase Connect Modal */}

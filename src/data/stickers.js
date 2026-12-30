@@ -83,7 +83,7 @@ export const STICKER_CATEGORIES = [
       { id: 'b-bestie', type: 'badge', value: 'BESTIE ♥', bg: '#ffe07a', fg: '#2b2135', border: '#2b2135' },
       { id: 'b-xo', type: 'badge', value: 'XOXO', bg: '#c9b6ff', fg: '#2b2135', border: '#2b2135' },
       { id: 'b-luv', type: 'badge', value: 'LUV U!', bg: '#ff6b81', fg: '#ffffff', border: '#2b2135' },
-      { id: 'b-mochi', type: 'badge', value: 'MOCHI ♥', bg: '#ffffff', fg: '#e63f83', border: '#e63f83' },
+      { id: 'b-donad', type: 'badge', value: 'DONAD ♥', bg: '#ffffff', fg: '#e63f83', border: '#e63f83' },
       { id: 'b-slay', type: 'badge', value: '★ SLAY ★', bg: '#2b2135', fg: '#ffe07a', border: '#ffe07a' },
       { id: 'b-vibe', type: 'badge', value: 'GOOD VIBES', bg: '#a8efd1', fg: '#2b2135', border: '#2b2135' },
       { id: 'b-100', type: 'badge', value: '100% CUTE', bg: '#b8e1ff', fg: '#1e3a5f', border: '#1e3a5f' },

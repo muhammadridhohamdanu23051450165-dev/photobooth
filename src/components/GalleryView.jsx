@@ -27,7 +27,7 @@ export default function GalleryView({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `mochibooth-${photo.frame_id || 'strip'}-${Date.now()}.png`;
+      a.download = `donadbooth-${photo.frame_id || 'strip'}-${Date.now()}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -161,7 +161,7 @@ export default function GalleryView({
                 >
                   <img
                     src={photo.image_url}
-                    alt={photo.caption || 'MochiBooth photo'}
+                    alt={photo.caption || 'DonadBooth photo'}
                     className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                     loading="lazy"
                   />
@@ -238,7 +238,7 @@ export default function GalleryView({
             <div className="flex items-center justify-between border-b-2 border-[#2b2135]/10 px-4 py-3">
               <div>
                 <h3 className="font-display text-base font-bold text-[#2b2135]">
-                  {selected.caption || 'MochiBooth Strip'}
+                  {selected.caption || 'DonadBooth Strip'}
                 </h3>
                 <p className="font-mono text-[11px] font-semibold text-[#7a6480]">
                   {selected.width && selected.height

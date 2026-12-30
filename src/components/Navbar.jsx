@@ -20,7 +20,7 @@ export default function Navbar({ activeTab, onChangeTab, supabaseConfig, gallery
           </span>
           <div className="leading-none">
             <div className="font-display flex items-center gap-1 text-lg font-bold tracking-tight text-[#2b2135] sm:text-xl">
-              MochiBooth
+              DonadBooth
               <span className="hidden rounded-full bg-[#ffe799] px-1.5 py-0.5 text-[10px] font-extrabold text-[#2b2135] sm:inline-block">
                 HD
               </span>

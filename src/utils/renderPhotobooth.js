@@ -1501,7 +1501,7 @@ function drawHeaderAndFooter(ctx, layout, frame, meta, resolvedColors) {
     if (isNews) {
       ctx.fillStyle = textColor;
       ctx.font = '900 44px "Playfair Display", serif';
-      ctx.fillText('THE MOCHI TIMES', width / 2, 66);
+      ctx.fillText('THE DONAD TIMES', width / 2, 66);
       ctx.font = '700 14px "Space Mono", monospace';
       ctx.fillText(`EST. 2026  ·  ${dateText || 'SPECIAL EDITION'}  ·  VOL. 01`, width / 2, 102);
     } else if (isChrome) {
@@ -1549,7 +1549,7 @@ function drawHeaderAndFooter(ctx, layout, frame, meta, resolvedColors) {
       ctx.fillStyle = textColor;
       ctx.globalAlpha = 0.48;
       ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('♡ MochiBooth', width / 2, height - 30);
+      ctx.fillText('♡ DonadBooth', width / 2, height - 30);
     }
   } else if (isNews) {
     ctx.textAlign = 'left';
@@ -1557,7 +1557,7 @@ function drawHeaderAndFooter(ctx, layout, frame, meta, resolvedColors) {
     ctx.font = 'italic 700 30px "Playfair Display", serif';
     ctx.fillText(meta.caption?.trim() || 'Cutest day ever captured!', 46, footerCenterY - 12);
     ctx.font = '700 14px "Space Mono", monospace';
-    ctx.fillText(`${dateText || 'TODAY'}  ·  MOCHIBOOTH PRESS`, 46, footerCenterY + 26);
+    ctx.fillText(`${dateText || 'TODAY'}  ·  DONADBOOTH PRESS`, 46, footerCenterY + 26);
   } else {
     ctx.textAlign = 'center';
     ctx.fillStyle = textColor;
@@ -1568,7 +1568,7 @@ function drawHeaderAndFooter(ctx, layout, frame, meta, resolvedColors) {
     if (meta.showWatermark) {
       ctx.fillStyle = accent;
       ctx.font = '700 22px "Fredoka", sans-serif';
-      ctx.fillText('✦ MochiBooth ✦', width / 2, dateText ? footerCenterY + 22 : footerCenterY);
+      ctx.fillText('✦ DonadBooth ✦', width / 2, dateText ? footerCenterY + 22 : footerCenterY);
     } else if (!dateText) {
       ctx.fillStyle = textColor;
       ctx.font = '700 22px "Fredoka", sans-serif';
