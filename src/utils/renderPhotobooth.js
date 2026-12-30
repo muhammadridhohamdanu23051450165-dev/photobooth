@@ -1,6 +1,8 @@
 import { FILTERS } from '../data/filters';
 import { FRAMES } from '../data/frames';
 import { LAYOUTS } from '../data/layouts';
+import { getCachedPersonMask } from './segmenter';
+import { drawSlotBackground } from './slotBackground';
 
 // Simple rounded rectangle path helper
 function roundRect(ctx, x, y, w, h, r) {
@@ -250,6 +252,426 @@ function drawGingham(ctx, width, height, baseColor, stripeColor, cellSize = 46) 
   }
 }
 
+// === Celebration & Cartoon Vector Helpers ===
+
+function drawBalloon(ctx, x, y, size, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = size / 36;
+  ctx.scale(s, s);
+  // String
+  ctx.strokeStyle = 'rgba(43, 33, 53, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 18);
+  ctx.quadraticCurveTo(-5, 28, 3, 38);
+  ctx.stroke();
+  // Body
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 14, 17, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Knot
+  ctx.beginPath();
+  ctx.moveTo(-3, 16);
+  ctx.lineTo(3, 16);
+  ctx.lineTo(0, 20);
+  ctx.closePath();
+  ctx.fill();
+  // Gloss highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.beginPath();
+  ctx.ellipse(-5, -6, 3.2, 5.5, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawBirthdayCake(ctx, x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = size / 44;
+  ctx.scale(s, s);
+  // Plate
+  ctx.fillStyle = '#ffe799';
+  roundRect(ctx, -22, 12, 44, 6, 3);
+  ctx.fill();
+  // Cake base
+  ctx.fillStyle = '#ffb5cf';
+  roundRect(ctx, -17, -4, 34, 17, 4);
+  ctx.fill();
+  // Frosting wave
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(-17, -4);
+  ctx.lineTo(17, -4);
+  ctx.lineTo(17, 2);
+  ctx.quadraticCurveTo(11, 7, 6, 2);
+  ctx.quadraticCurveTo(0, 7, -6, 2);
+  ctx.quadraticCurveTo(-11, 7, -17, 2);
+  ctx.closePath();
+  ctx.fill();
+  // Candles
+  [-8, 0, 8].forEach((cx, idx) => {
+    ctx.fillStyle = idx === 1 ? '#70d6ff' : '#ffd166';
+    ctx.fillRect(cx - 2, -14, 4, 10);
+    // Flame
+    ctx.fillStyle = '#ff7b00';
+    ctx.beginPath();
+    ctx.ellipse(cx, -18, 2.5, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawFirework(ctx, x, y, radius, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  const rays = 12;
+  for (let i = 0; i < rays; i++) {
+    const angle = (Math.PI * 2 * i) / rays;
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(radius * 0.25, 0);
+    ctx.lineTo(radius * (i % 2 === 0 ? 1 : 0.72), 0);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(radius * (i % 2 === 0 ? 1 : 0.72), 0, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawGradCap(ctx, x, y, size, capColor = '#1f3a6d', goldColor = '#e9b949') {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = size / 46;
+  ctx.scale(s, s);
+  // Base skullcap
+  ctx.fillStyle = capColor;
+  ctx.beginPath();
+  ctx.moveTo(-13, 2);
+  ctx.lineTo(13, 2);
+  ctx.lineTo(11, 13);
+  ctx.quadraticCurveTo(0, 18, -11, 13);
+  ctx.closePath();
+  ctx.fill();
+  // Mortarboard diamond
+  ctx.beginPath();
+  ctx.moveTo(0, -13);
+  ctx.lineTo(24, -2);
+  ctx.lineTo(0, 8);
+  ctx.lineTo(-24, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = goldColor;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  // Tassel
+  ctx.strokeStyle = goldColor;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(0, -2);
+  ctx.lineTo(17, 4);
+  ctx.lineTo(17, 16);
+  ctx.stroke();
+  ctx.fillStyle = goldColor;
+  ctx.beginPath();
+  ctx.arc(0, -2, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawRings(ctx, x, y, size, color = '#d99b52') {
+  ctx.save();
+  ctx.translate(x, y);
+  const r = size * 0.34;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.arc(-r * 0.55, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(r * 0.55, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+  // Tiny diamond on right ring
+  ctx.fillStyle = '#fff5f8';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(r * 0.55, -r - 6);
+  ctx.lineTo(r * 0.55 + 5, -r - 1);
+  ctx.lineTo(r * 0.55, -r + 3);
+  ctx.lineTo(r * 0.55 - 5, -r - 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCrescent(ctx, x, y, size, color = '#e4b853') {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(0, 0, size * 0.48, 0.45, Math.PI * 2 - 0.45);
+  ctx.quadraticCurveTo(-size * 0.02, 0, Math.cos(0.45) * size * 0.48, Math.sin(0.45) * size * 0.48);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawLantern(ctx, x, y, size, color = '#e4b853', accent = '#1f7a5c') {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = size / 40;
+  ctx.scale(s, s);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -24);
+  ctx.lineTo(0, -14);
+  ctx.stroke();
+  // Cap
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(-8, -10);
+  ctx.lineTo(8, -10);
+  ctx.lineTo(0, -16);
+  ctx.closePath();
+  ctx.fill();
+  // Body
+  ctx.fillStyle = accent;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.4;
+  roundRect(ctx, -9, -10, 18, 22, 4);
+  ctx.fill();
+  ctx.stroke();
+  // Inner glow
+  ctx.fillStyle = '#fff3b0';
+  roundRect(ctx, -4, -5, 8, 12, 3);
+  ctx.fill();
+  // Bottom tip
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(-5, 12);
+  ctx.lineTo(5, 12);
+  ctx.lineTo(0, 19);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSnowflake(ctx, x, y, size, color = '#9bd4ff') {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    ctx.save();
+    ctx.rotate((Math.PI / 3) * i);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -size);
+    ctx.moveTo(-size * 0.25, -size * 0.58);
+    ctx.lineTo(0, -size * 0.42);
+    ctx.lineTo(size * 0.25, -size * 0.58);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawMickeySilhouette(ctx, x, y, size, color = '#171717', withBow = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  const r = size * 0.34;
+  ctx.fillStyle = color;
+  // Head
+  ctx.beginPath();
+  ctx.arc(0, r * 0.25, r, 0, Math.PI * 2);
+  ctx.fill();
+  // Left & Right Ears
+  ctx.beginPath();
+  ctx.arc(-r * 0.85, -r * 0.68, r * 0.62, 0, Math.PI * 2);
+  ctx.arc(r * 0.85, -r * 0.68, r * 0.62, 0, Math.PI * 2);
+  ctx.fill();
+  if (withBow) {
+    drawBow(ctx, 0, -r * 0.65, size * 0.62, '#e02424', '#ffffff');
+  }
+  ctx.restore();
+}
+
+function drawKittyHead(ctx, x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = size / 50;
+  ctx.scale(s, s);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Head + Ears
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#33222b';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-16, -6);
+  ctx.lineTo(-19, -20);
+  ctx.lineTo(-7, -14);
+  ctx.quadraticCurveTo(0, -16, 7, -14);
+  ctx.lineTo(19, -20);
+  ctx.lineTo(16, -6);
+  ctx.bezierCurveTo(23, 2, 20, 16, 0, 16);
+  ctx.bezierCurveTo(-20, 16, -23, 2, -16, -6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Eyes
+  ctx.fillStyle = '#33222b';
+  ctx.beginPath();
+  ctx.ellipse(-8.5, 2, 1.9, 2.6, 0, 0, Math.PI * 2);
+  ctx.ellipse(8.5, 2, 1.9, 2.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Nose
+  ctx.fillStyle = '#ffd147';
+  ctx.strokeStyle = '#33222b';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(0, 5.5, 2.8, 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Whiskers
+  ctx.strokeStyle = '#33222b';
+  ctx.lineWidth = 1.8;
+  [[-15, 0, -24, -2], [-16, 4, -25, 4], [-15, 8, -23, 10]].forEach(([x1, y1, x2, y2]) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  });
+  [[15, 0, 24, -2], [16, 4, 25, 4], [15, 8, 23, 10]].forEach(([x1, y1, x2, y2]) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  });
+
+  // Signature red/pink bow on right ear
+  drawBow(ctx, 12, -13, 20, '#ff3b7f', '#33222b');
+  ctx.restore();
+}
+
+function drawFlowerCloud(ctx, x, y, size, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = size * 0.22;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const a = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * size * 0.12, Math.sin(a) * size * 0.12);
+    ctx.lineTo(Math.cos(a) * size * 0.42, Math.sin(a) * size * 0.42);
+    ctx.stroke();
+  }
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(0, 0, size * 0.14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawGoldBell(ctx, x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  const r = size * 0.45;
+  ctx.fillStyle = '#ffd13b';
+  ctx.strokeStyle = '#3b2b10';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.9, -r * 0.2);
+  ctx.lineTo(r * 0.9, -r * 0.2);
+  ctx.stroke();
+  ctx.fillStyle = '#3b2b10';
+  ctx.beginPath();
+  ctx.arc(0, r * 0.25, r * 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, r * 0.42);
+  ctx.lineTo(0, r * 0.95);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBolt(ctx, x, y, size, color = '#e63946') {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = size / 36;
+  ctx.scale(s, s);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = '#2b2135';
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(4, -18);
+  ctx.lineTo(-10, 2);
+  ctx.lineTo(0, 2);
+  ctx.lineTo(-5, 18);
+  ctx.lineTo(11, -3);
+  ctx.lineTo(1, -3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFloppyPup(ctx, x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = size / 50;
+  ctx.scale(s, s);
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#54a6eb';
+  ctx.lineWidth = 2.4;
+  // Floppy ears
+  ctx.beginPath();
+  ctx.ellipse(-20, 4, 11, 5.5, -0.35, 0, Math.PI * 2);
+  ctx.ellipse(20, 4, 11, 5.5, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Head
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 15, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Blue eyes
+  ctx.fillStyle = '#4a98dc';
+  ctx.beginPath();
+  ctx.ellipse(-6, -1, 1.8, 2.4, 0, 0, Math.PI * 2);
+  ctx.ellipse(6, -1, 1.8, 2.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Pink cheeks
+  ctx.fillStyle = '#ffa6c9';
+  ctx.beginPath();
+  ctx.ellipse(-9.5, 3.5, 3.2, 2, 0, 0, Math.PI * 2);
+  ctx.ellipse(9.5, 3.5, 3.2, 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawFrameBackground(ctx, layout, frame, customColors) {
   const { width, height } = layout;
   const bg = frame.id === 'custom-solid' && customColors?.bg ? customColors.bg : frame.bg;
@@ -261,6 +683,322 @@ function drawFrameBackground(ctx, layout, frame, customColors) {
   ctx.fillRect(0, 0, width, height);
 
   switch (frame.id) {
+    // === PERAYAAN / CELEBRATION ===
+    case 'birthday-party': {
+      ctx.fillStyle = '#fff8ec';
+      ctx.fillRect(0, 0, width, height);
+      // Festive bunting flags across top edge
+      const flagColors = ['#ff5d9e', '#ffd166', '#69dbaf', '#9b8cff', '#ff9e6d'];
+      const flagCount = Math.max(8, Math.floor(width / 64));
+      const flagW = width / flagCount;
+      for (let i = 0; i < flagCount; i++) {
+        ctx.fillStyle = flagColors[i % flagColors.length];
+        ctx.beginPath();
+        ctx.moveTo(i * flagW, 0);
+        ctx.lineTo((i + 1) * flagW, 0);
+        ctx.lineTo(i * flagW + flagW / 2, 26);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Colorful confetti dots around edges
+      for (let i = 0; i < 36; i++) {
+        ctx.fillStyle = flagColors[i % flagColors.length];
+        ctx.globalAlpha = 0.45;
+        const cx = (i * 97 + 25) % width;
+        const cy = (i * 157 + 45) % height;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4 + (i % 3) * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      drawBalloon(ctx, 56, 72, 34, '#ff6ba8');
+      drawBalloon(ctx, width - 56, 72, 34, '#72cfff');
+      drawBirthdayCake(ctx, 64, height - 74, 42);
+      drawBirthdayCake(ctx, width - 64, height - 74, 42);
+      drawSparkle(ctx, 108, 48, 12, '#ffd166');
+      drawSparkle(ctx, width - 108, 48, 12, '#ff5d9e');
+      break;
+    }
+
+    case 'new-year-eve': {
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, '#0b1026');
+      grad.addColorStop(0.5, '#192147');
+      grad.addColorStop(1, '#0d132b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+      // Twinkling gold stars
+      for (let i = 0; i < 48; i++) {
+        const sx = (i * 89 + 22) % width;
+        const sy = (i * 149 + 30) % height;
+        drawSparkle(ctx, sx, sy, i % 3 === 0 ? 10 : 5, i % 2 === 0 ? '#ffd166' : '#ffe9b8');
+      }
+      // Double champagne-gold art-deco border
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      roundRect(ctx, 18, 18, width - 36, height - 36, 22);
+      ctx.stroke();
+      ctx.lineWidth = 1.4;
+      roundRect(ctx, 27, 27, width - 54, height - 54, 16);
+      ctx.stroke();
+      // Fireworks bursts
+      drawFirework(ctx, 68, 70, 32, '#ffd166');
+      drawFirework(ctx, width - 68, 70, 32, '#ff85b3');
+      drawFirework(ctx, 70, height - 76, 30, '#7ce7ff');
+      drawFirework(ctx, width - 70, height - 76, 30, '#ffd166');
+      break;
+    }
+
+    case 'anniversary-love': {
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0, '#fff2f5');
+      grad.addColorStop(1, '#ffe4ec');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+      // Subtle scattered blush hearts
+      for (let i = 0; i < 26; i++) {
+        const hx = (i * 103 + 20) % width;
+        const hy = (i * 167 + 30) % height;
+        drawHeart(ctx, hx, hy, 12, 'rgba(214, 69, 107, 0.16)');
+      }
+      // Rose-gold double frame
+      ctx.strokeStyle = '#d99b52';
+      ctx.lineWidth = 3;
+      roundRect(ctx, 20, 20, width - 40, height - 40, 26);
+      ctx.stroke();
+      ctx.strokeStyle = '#e5989b';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, 28, 28, width - 56, height - 56, 20);
+      ctx.stroke();
+
+      drawHeart(ctx, 62, 66, 26, '#e05378');
+      drawHeart(ctx, width - 62, 66, 26, '#e05378');
+      drawRings(ctx, 70, height - 72, 34, '#d99b52');
+      drawRings(ctx, width - 70, height - 72, 34, '#d99b52');
+      break;
+    }
+
+    case 'graduation-day': {
+      ctx.fillStyle = '#f5f8fd';
+      ctx.fillRect(0, 0, width, height);
+      // Academic navy & gold border
+      ctx.strokeStyle = '#1f3a6d';
+      ctx.lineWidth = 6;
+      roundRect(ctx, 16, 16, width - 32, height - 32, 20);
+      ctx.stroke();
+      ctx.strokeStyle = '#e9b949';
+      ctx.lineWidth = 2.5;
+      roundRect(ctx, 26, 26, width - 52, height - 52, 14);
+      ctx.stroke();
+      // Gold star confetti
+      for (let i = 0; i < 20; i++) {
+        const sx = (i * 113 + 35) % width;
+        const sy = (i * 179 + 45) % height;
+        drawSparkle(ctx, sx, sy, 9, 'rgba(233, 185, 73, 0.42)');
+      }
+      drawGradCap(ctx, 68, 66, 42, '#1f3a6d', '#e9b949');
+      drawGradCap(ctx, width - 68, 66, 42, '#1f3a6d', '#e9b949');
+      drawSparkle(ctx, 64, height - 74, 18, '#e9b949');
+      drawSparkle(ctx, width - 64, height - 74, 18, '#e9b949');
+      break;
+    }
+
+    case 'eid-mubarak': {
+      ctx.fillStyle = '#eef7f1';
+      ctx.fillRect(0, 0, width, height);
+      // Gold & emerald ornate border
+      ctx.strokeStyle = '#1f7a5c';
+      ctx.lineWidth = 5;
+      roundRect(ctx, 18, 18, width - 36, height - 36, 24);
+      ctx.stroke();
+      ctx.strokeStyle = '#d6aa47';
+      ctx.lineWidth = 2;
+      roundRect(ctx, 28, 28, width - 56, height - 56, 18);
+      ctx.stroke();
+      for (let i = 0; i < 22; i++) {
+        const sx = (i * 99 + 40) % width;
+        const sy = (i * 161 + 40) % height;
+        drawSparkle(ctx, sx, sy, 8, 'rgba(214, 170, 71, 0.45)');
+      }
+      drawLantern(ctx, 64, 58, 38, '#d6aa47', '#1f7a5c');
+      drawLantern(ctx, width - 64, 58, 38, '#d6aa47', '#1f7a5c');
+      drawCrescent(ctx, 66, height - 72, 34, '#d6aa47');
+      drawCrescent(ctx, width - 66, height - 72, 34, '#d6aa47');
+      break;
+    }
+
+    case 'christmas-joy': {
+      ctx.fillStyle = '#fff9f2';
+      ctx.fillRect(0, 0, width, height);
+      // Candy-cane striped outer trim
+      const stripeW = 24;
+      for (let x = -height; x < width + height; x += stripeW * 2) {
+        ctx.fillStyle = '#d63447';
+        ctx.fillRect(x, 0, stripeW, 14);
+        ctx.fillRect(x, height - 14, stripeW, 14);
+        ctx.fillStyle = '#2d7a4f';
+        ctx.fillRect(x + stripeW, 0, stripeW, 14);
+        ctx.fillRect(x + stripeW, height - 14, stripeW, 14);
+      }
+      drawSnowflake(ctx, 62, 68, 20, '#8cc8ff');
+      drawSnowflake(ctx, width - 62, 68, 20, '#8cc8ff');
+      drawSnowflake(ctx, 66, height - 74, 18, '#8cc8ff');
+      drawSnowflake(ctx, width - 66, height - 74, 18, '#8cc8ff');
+      drawSparkle(ctx, 108, 48, 11, '#e9b949');
+      drawSparkle(ctx, width - 108, 48, 11, '#e9b949');
+      break;
+    }
+
+    // === KARTUN / CARTOON ===
+    case 'mickey-classic': {
+      ctx.fillStyle = '#fff9f2';
+      ctx.fillRect(0, 0, width, height);
+      // Polka dot background pattern
+      ctx.fillStyle = 'rgba(224, 36, 36, 0.11)';
+      for (let y = 30; y < height; y += 54) {
+        for (let x = 30; x < width; x += 54) {
+          ctx.beginPath();
+          ctx.arc(x + ((y / 54) % 2 ? 27 : 0), y, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // Classic red trousers band along bottom edge
+      const bandH = 22;
+      ctx.fillStyle = '#e02424';
+      ctx.fillRect(0, height - bandH, width, bandH);
+      // Yellow Mickey buttons
+      ctx.fillStyle = '#ffd23f';
+      ctx.strokeStyle = '#171717';
+      ctx.lineWidth = 2;
+      [-22, 22].forEach((ox) => {
+        ctx.beginPath();
+        ctx.ellipse(width / 2 + ox, height - bandH / 2, 7, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      // Bold comic border
+      ctx.strokeStyle = '#171717';
+      ctx.lineWidth = 5;
+      roundRect(ctx, 14, 14, width - 28, height - bandH - 22, 24);
+      ctx.stroke();
+      // Mickey & Minnie silhouettes
+      drawMickeySilhouette(ctx, 62, 66, 46, '#171717', false);
+      drawMickeySilhouette(ctx, width - 62, 66, 46, '#171717', true);
+      drawMickeySilhouette(ctx, 62, height - 80, 34, '#171717', false);
+      drawMickeySilhouette(ctx, width - 62, height - 80, 34, '#171717', true);
+      break;
+    }
+
+    case 'hello-kitty': {
+      drawGingham(ctx, width, height, '#fff4f8', 'rgba(255, 166, 198, 0.28)', 44);
+      // Cute red-pink polka dots on corners
+      ctx.strokeStyle = '#ff5c93';
+      ctx.lineWidth = 4;
+      roundRect(ctx, 18, 18, width - 36, height - 36, 28);
+      ctx.stroke();
+      drawKittyHead(ctx, 66, 68, 52);
+      drawKittyHead(ctx, width - 66, 68, 52);
+      drawBow(ctx, 64, height - 74, 42, '#ff3b7f', '#33222b');
+      drawBow(ctx, width - 64, height - 74, 42, '#ff3b7f', '#33222b');
+      drawHeart(ctx, 118, 50, 18, '#ff3b7f');
+      drawHeart(ctx, width - 118, 50, 18, '#ff3b7f');
+      break;
+    }
+
+    case 'spongebob-fun': {
+      ctx.fillStyle = '#fff04d';
+      ctx.fillRect(0, 0, width, height);
+      // Organic sponge pores along edges
+      ctx.fillStyle = 'rgba(204, 168, 0, 0.34)';
+      for (let i = 0; i < 28; i++) {
+        const px = (i * 119 + 24) % width;
+        const py = (i * 173 + 22) % height;
+        const pr = 8 + (i % 4) * 5;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Bikini Bottom ocean blue bottom wave
+      ctx.fillStyle = '#29a8e0';
+      ctx.fillRect(0, height - 24, width, 24);
+      // Bikini Bottom flower clouds
+      drawFlowerCloud(ctx, 56, 64, 38, '#ff77aa');
+      drawFlowerCloud(ctx, width - 56, 64, 38, '#66d7ee');
+      drawFlowerCloud(ctx, 64, height - 78, 34, '#a6e22e');
+      drawFlowerCloud(ctx, width - 64, height - 78, 34, '#ff9f43');
+      // Bubbles
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 2.5;
+      [[108, 44, 8], [width - 108, 48, 9], [36, height * 0.45, 7], [width - 36, height * 0.55, 9]].forEach(([bx, by, br]) => {
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      break;
+    }
+
+    case 'doraemon-sky': {
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, '#3aa8f7');
+      grad.addColorStop(1, '#258ce0');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+      // Fluffy clouds
+      drawCloud(ctx, 72, 62, 50, 'rgba(255,255,255,0.82)');
+      drawCloud(ctx, width - 72, 62, 50, 'rgba(255,255,255,0.82)');
+      // Red collar strip near bottom
+      ctx.fillStyle = '#e63946';
+      ctx.fillRect(0, height - 22, width, 12);
+      // Golden bell at bottom center/sides
+      drawGoldBell(ctx, 64, height - 72, 36);
+      drawGoldBell(ctx, width - 64, height - 72, 36);
+      drawSparkle(ctx, 114, 48, 12, '#ffe066');
+      drawSparkle(ctx, width - 114, 48, 12, '#ffe066');
+      break;
+    }
+
+    case 'pikachu-zap': {
+      ctx.fillStyle = '#ffe548';
+      ctx.fillRect(0, 0, width, height);
+      // Subtle diagonal yellow stripes
+      ctx.fillStyle = 'rgba(255, 200, 0, 0.25)';
+      for (let x = 0; x < width; x += 52) {
+        ctx.fillRect(x, 0, 24, height);
+      }
+      // Black comic frame border
+      ctx.strokeStyle = '#2b2135';
+      ctx.lineWidth = 5;
+      roundRect(ctx, 16, 16, width - 32, height - 32, 24);
+      ctx.stroke();
+      // Rosy red cheeks & lightning bolts
+      drawBolt(ctx, 60, 66, 36, '#e63946');
+      drawBolt(ctx, width - 60, 66, 36, '#e63946');
+      ctx.fillStyle = '#ff4d4d';
+      ctx.beginPath();
+      ctx.arc(62, height - 74, 15, 0, Math.PI * 2);
+      ctx.arc(width - 62, height - 74, 15, 0, Math.PI * 2);
+      ctx.fill();
+      drawSparkle(ctx, 108, 48, 11, '#ffffff');
+      drawSparkle(ctx, width - 108, 48, 11, '#ffffff');
+      break;
+    }
+
+    case 'cinnamoroll-sky': {
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, '#d6f0ff');
+      grad.addColorStop(0.6, '#ecf8ff');
+      grad.addColorStop(1, '#ffe8f4');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+      drawCloud(ctx, 74, 64, 52);
+      drawCloud(ctx, width - 74, 68, 50);
+      drawFloppyPup(ctx, 68, height - 72, 50);
+      drawFloppyPup(ctx, width - 68, height - 72, 50);
+      drawSparkle(ctx, 116, 48, 12, '#ffb8d2');
+      drawSparkle(ctx, width - 116, 52, 12, '#ffe066');
+      break;
+    }
+
     case 'strawberry-milk': {
       drawGingham(ctx, width, height, '#ffeff5', 'rgba(255, 168, 200, 0.28)', 44);
       // Soft scallop top & bottom border
@@ -608,8 +1346,8 @@ function drawFrameBackground(ctx, layout, frame, customColors) {
   return { accent, textColor };
 }
 
-// Draws an image with object-fit: cover semantics + filter inside a rounded slot
-function drawCoverImage(ctx, img, x, y, w, h, filterObj, mirror = false) {
+// Computes object-fit: cover source crop coordinates for an image into a slot
+function getCoverCrop(img, w, h) {
   const imgRatio = img.width / img.height;
   const slotRatio = w / h;
   let sx = 0;
@@ -624,6 +1362,12 @@ function drawCoverImage(ctx, img, x, y, w, h, filterObj, mirror = false) {
     sh = img.width / slotRatio;
     sy = (img.height - sh) / 2;
   }
+  return { sx, sy, sw, sh };
+}
+
+// Draws an image with object-fit: cover semantics + filter inside a rounded slot
+function drawCoverImage(ctx, img, x, y, w, h, filterObj, mirror = false) {
+  const { sx, sy, sw, sh } = getCoverCrop(img, w, h);
 
   ctx.save();
   if (filterObj?.css && filterObj.css !== 'none') {
@@ -638,6 +1382,23 @@ function drawCoverImage(ctx, img, x, y, w, h, filterObj, mirror = false) {
   }
   ctx.restore();
 
+  // Soft-focus porcelain skin bloom pass (keeps eyes crisp while smoothing skin)
+  if (filterObj?.softSkin) {
+    const blurPx = Math.max(1.5, w * 0.0045).toFixed(2);
+    const baseFilter = filterObj.css && filterObj.css !== 'none' ? `${filterObj.css} ` : '';
+    ctx.save();
+    ctx.globalAlpha = filterObj.softSkin;
+    ctx.filter = `${baseFilter}blur(${blurPx}px) brightness(1.06)`;
+    if (mirror) {
+      ctx.translate(x + w, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+    } else {
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+    ctx.restore();
+  }
+
   // Subtle color-wash tint overlay matching CSS filter aesthetic
   if (filterObj?.overlay) {
     ctx.save();
@@ -646,6 +1407,52 @@ function drawCoverImage(ctx, img, x, y, w, h, filterObj, mirror = false) {
     ctx.fillRect(x, y, w, h);
     ctx.restore();
   }
+}
+
+// Draws a segmented person over a themed frame backdrop or bokeh background
+function drawSegmentedSlotImage(ctx, img, maskCanvas, slot, frame, filterObj, bgMode, customColors, scale) {
+  const { x, y, w, h } = slot;
+  const { sx, sy, sw, sh } = getCoverCrop(img, w, h);
+
+  // 1. Background layer
+  if (bgMode === 'blur') {
+    const blurAmount = Math.max(10, Math.round(w * 0.025));
+    ctx.save();
+    ctx.filter = `${filterObj?.css && filterObj.css !== 'none' ? filterObj.css + ' ' : ''}blur(${blurAmount}px)`;
+    // Slight zoom to hide dark edges from blur
+    const pad = w * 0.04;
+    ctx.drawImage(img, sx, sy, sw, sh, x - pad, y - pad, w + pad * 2, h + pad * 2);
+    ctx.restore();
+  } else {
+    drawSlotBackground(ctx, frame, x, y, w, h, customColors);
+  }
+
+  // 2. Person foreground layer on an offscreen canvas at target resolution
+  const pw = Math.max(1, Math.round(w * scale));
+  const ph = Math.max(1, Math.round(h * scale));
+  const personCanvas = document.createElement('canvas');
+  personCanvas.width = pw;
+  personCanvas.height = ph;
+  const pCtx = personCanvas.getContext('2d');
+  pCtx.setTransform(scale, 0, 0, scale, 0, 0);
+
+  drawCoverImage(pCtx, img, 0, 0, w, h, filterObj, false);
+
+  // Apply feathered person alpha mask using the exact same cover crop
+  const mx = (sx / img.width) * maskCanvas.width;
+  const my = (sy / img.height) * maskCanvas.height;
+  const mw = (sw / img.width) * maskCanvas.width;
+  const mh = (sh / img.height) * maskCanvas.height;
+
+  pCtx.save();
+  pCtx.globalCompositeOperation = 'destination-in';
+  pCtx.imageSmoothingEnabled = true;
+  pCtx.imageSmoothingQuality = 'high';
+  pCtx.filter = `blur(${Math.max(1.2, w * 0.003).toFixed(2)}px)`;
+  pCtx.drawImage(maskCanvas, mx, my, mw, mh, 0, 0, w, h);
+  pCtx.restore();
+
+  ctx.drawImage(personCanvas, 0, 0, pw, ph, x, y, w, h);
 }
 
 function drawBadgeSticker(ctx, sticker) {
@@ -804,6 +1611,7 @@ export async function renderPhotoboothCanvas(canvas, options) {
     showDate = true,
     showWatermark = true,
     customColors = null,
+    bgMode = 'frame',
     scale = 1,
     drawPlaceholders = true,
   } = options;
@@ -838,8 +1646,19 @@ export async function renderPhotoboothCanvas(canvas, options) {
     })
   );
 
+  // Pre-compute cached person segmentation masks when bgMode is 'frame' or 'blur'
+  const slotMasks =
+    bgMode !== 'original'
+      ? await Promise.all(
+          loadedImages.map((img, idx) =>
+            img ? getCachedPersonMask(img, typeof photos[idx] === 'string' ? photos[idx] : null) : null
+          )
+        )
+      : [];
+
   layout.slots.forEach((slot, idx) => {
     const img = loadedImages[idx];
+    const maskCanvas = slotMasks[idx] || null;
     const r = frame.id === 'daily-news' || frame.id === 'classic-film' ? 8 : layout.slotRadius;
 
     // Subtle soft shadow behind polaroid/kraft slots
@@ -856,12 +1675,15 @@ export async function renderPhotoboothCanvas(canvas, options) {
     ctx.clip();
 
     if (img) {
-      drawCoverImage(ctx, img, slot.x, slot.y, slot.w, slot.h, filter, false);
+      if (bgMode !== 'original' && maskCanvas) {
+        drawSegmentedSlotImage(ctx, img, maskCanvas, slot, frame, filter, bgMode, customColors, scale);
+      } else {
+        drawCoverImage(ctx, img, slot.x, slot.y, slot.w, slot.h, filter, false);
+      }
     } else if (drawPlaceholders) {
-      ctx.fillStyle = frame.slotBg;
-      ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+      drawSlotBackground(ctx, frame, slot.x, slot.y, slot.w, slot.h, customColors);
       // Cute placeholder indicator
-      ctx.fillStyle = resolvedColors.accent;
+      ctx.fillStyle = resolvedColors.textColor;
       ctx.globalAlpha = 0.28;
       ctx.font = '700 48px "Fredoka", sans-serif';
       ctx.textAlign = 'center';
@@ -870,8 +1692,7 @@ export async function renderPhotoboothCanvas(canvas, options) {
       ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
       ctx.fillText('Ketuk untuk foto', slot.x + slot.w / 2, slot.y + slot.h / 2 + 26);
     } else {
-      ctx.fillStyle = frame.slotBg;
-      ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+      drawSlotBackground(ctx, frame, slot.x, slot.y, slot.w, slot.h, customColors);
     }
     ctx.restore();
 
@@ -879,7 +1700,15 @@ export async function renderPhotoboothCanvas(canvas, options) {
     ctx.save();
     roundRect(ctx, slot.x, slot.y, slot.w, slot.h, r);
     ctx.strokeStyle = frame.id === 'custom-solid' ? resolvedColors.accent : frame.slotBorder;
-    ctx.lineWidth = frame.id === 'y2k-chrome' || frame.id === 'cherry-checker' ? 4 : frame.id === 'kraft-scrapbook' ? 8 : 3;
+    ctx.lineWidth =
+      frame.id === 'y2k-chrome' ||
+      frame.id === 'cherry-checker' ||
+      frame.id === 'mickey-classic' ||
+      frame.id === 'pikachu-zap'
+        ? 4
+        : frame.id === 'kraft-scrapbook'
+          ? 8
+          : 3;
     ctx.stroke();
     ctx.restore();
   });

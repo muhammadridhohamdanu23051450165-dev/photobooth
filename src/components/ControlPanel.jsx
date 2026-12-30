@@ -12,7 +12,7 @@ import {
   Sticker,
   Trash2,
 } from 'lucide-react';
-import { FILTERS } from '../data/filters';
+import { FILTER_CATEGORIES, FILTERS } from '../data/filters';
 import { CUSTOM_SWATCHES, FRAME_CATEGORIES, FRAMES } from '../data/frames';
 import { getExportDimensions, LAYOUTS, RESOLUTIONS } from '../data/layouts';
 import { STICKER_CATEGORIES } from '../data/stickers';
@@ -36,6 +36,8 @@ export default function ControlPanel({
   onChangeFilter,
   customColors,
   onChangeCustomColors,
+  bgMode,
+  onChangeBgMode,
   stickerCount,
   onAddSticker,
   onClearStickers,
@@ -60,12 +62,15 @@ export default function ControlPanel({
   onSaveToCloud,
 }) {
   const [frameCategory, setFrameCategory] = useState('all');
+  const [filterCategory, setFilterCategory] = useState('all');
   const [stickerCat, setStickerCat] = useState('cute');
 
   const layout = LAYOUTS.find((l) => l.id === layoutId) || LAYOUTS[0];
   const exportDims = getExportDimensions(layout, resolutionId);
   const filteredFrames =
     frameCategory === 'all' ? FRAMES : FRAMES.filter((f) => f.category === frameCategory);
+  const filteredFilters =
+    filterCategory === 'all' ? FILTERS : FILTERS.filter((f) => f.category === filterCategory);
   const activeStickerCategory =
     STICKER_CATEGORIES.find((c) => c.id === stickerCat) || STICKER_CATEGORIES[0];
 
@@ -99,6 +104,36 @@ export default function ControlPanel({
         {/* FRAME TAB */}
         {activePanelTab === 'frame' && (
           <div className="space-y-3.5">
+            {/* Background Replacement Mode Switch */}
+            <div className="rounded-2xl border-2 border-[#2b2135]/12 bg-[#fff8fb] p-2.5">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-[11px] font-extrabold text-[#2b2135]">
+                  Background Di Belakang Wajah
+                </span>
+                <span className="text-[10px] font-bold text-[#e63f83]">AI Otomatis</span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { id: 'frame', label: '🎨 Tema Frame' },
+                  { id: 'blur', label: '🫧 Blur Bokeh' },
+                  { id: 'original', label: '📷 Asli' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onChangeBgMode(opt.id)}
+                    className={`rounded-xl border-2 px-2 py-1.5 text-[11px] font-extrabold transition ${
+                      bgMode === opt.id
+                        ? 'border-[#2b2135] bg-[#ff5d9e] text-white shadow-[0_2px_0_#2b2135]'
+                        : 'border-[#2b2135]/12 bg-white text-[#5e4d66] hover:border-[#ff5d9e]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex gap-1.5 overflow-x-auto pb-1 cute-scroll">
               {FRAME_CATEGORIES.map((cat) => (
                 <button
@@ -239,32 +274,71 @@ export default function ControlPanel({
 
         {/* FILTER TAB */}
         {activePanelTab === 'filter' && (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {FILTERS.map((f) => {
-              const active = f.id === filterId;
-              return (
+          <div className="space-y-3">
+            <div className="flex gap-1.5 overflow-x-auto pb-1 cute-scroll">
+              {FILTER_CATEGORIES.map((cat) => (
                 <button
-                  key={f.id}
+                  key={cat.id}
                   type="button"
-                  onClick={() => onChangeFilter(f.id)}
-                  className={`flex flex-col items-center gap-1.5 rounded-2xl border-2 p-2.5 transition-all ${
-                    active
-                      ? 'border-[#2b2135] bg-[#fff0f6] shadow-[0_3.5px_0_#2b2135]'
-                      : 'border-[#2b2135]/15 bg-white hover:border-[#ff5d9e]'
+                  onClick={() => setFilterCategory(cat.id)}
+                  className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition ${
+                    filterCategory === cat.id
+                      ? 'border-2 border-[#2b2135] bg-[#ffe799] text-[#2b2135]'
+                      : 'border-2 border-[#2b2135]/15 bg-white text-[#6c5875] hover:bg-[#fff3f8]'
                   }`}
                 >
-                  <div className="relative h-12 w-full overflow-hidden rounded-xl border border-[#2b2135]/15 bg-gradient-to-br from-[#ffd6e8] via-[#ffe8c7] to-[#c7e9ff]">
-                    <div
-                      className="flex h-full w-full items-center justify-center text-2xl"
-                      style={{ filter: f.css }}
-                    >
-                      {f.emoji}
-                    </div>
-                  </div>
-                  <span className="text-xs font-extrabold text-[#2b2135]">{f.name}</span>
+                  {cat.label}
                 </button>
-              );
-            })}
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {filteredFilters.map((f) => {
+                const active = f.id === filterId;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => onChangeFilter(f.id)}
+                    title={f.desc || f.name}
+                    className={`relative flex flex-col items-center gap-1.5 rounded-2xl border-2 p-2.5 transition-all ${
+                      active
+                        ? 'border-[#2b2135] bg-[#fff0f6] shadow-[0_3.5px_0_#2b2135]'
+                        : 'border-[#2b2135]/15 bg-white hover:border-[#ff5d9e]'
+                    }`}
+                  >
+                    {f.badge && (
+                      <span className="absolute right-1.5 top-1.5 z-10 rounded-full border border-[#2b2135]/20 bg-[#ffe0eb] px-1.5 py-0.5 text-[9px] font-extrabold text-[#b01c52]">
+                        {f.badge}
+                      </span>
+                    )}
+                    <div className="relative h-12 w-full overflow-hidden rounded-xl border border-[#2b2135]/15 bg-gradient-to-br from-[#ffd6e8] via-[#ffe8d6] to-[#ffc2d9]">
+                      <div
+                        className="flex h-full w-full items-center justify-center text-2xl"
+                        style={{ filter: f.css }}
+                      >
+                        {f.emoji}
+                      </div>
+                      {f.overlay && (
+                        <div
+                          className="pointer-events-none absolute inset-0"
+                          style={{
+                            backgroundColor: f.overlay.color,
+                            mixBlendMode: f.overlay.mode,
+                          }}
+                        />
+                      )}
+                    </div>
+                    <span className="text-xs font-extrabold text-[#2b2135]">{f.name}</span>
+                    {f.desc && (
+                      <span className="line-clamp-2 text-center text-[9.5px] font-medium leading-tight text-[#7a6480]">
+                        {f.desc}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 

@@ -3,6 +3,8 @@ import {
   Camera,
   FlipHorizontal2,
   ImagePlus,
+  Layers,
+  Loader2,
   RefreshCw,
   RotateCcw,
   Sparkles,
@@ -14,10 +16,16 @@ import {
   Zap,
 } from 'lucide-react';
 import { FILTERS } from '../data/filters';
+import { extractPersonMask, getVideoSegmenter, writeAlphaMaskToCanvas } from '../utils/segmenter';
+import { drawSlotBackground } from '../utils/slotBackground';
 import { playBeep, playShutter } from '../utils/sound';
 
 export default function CameraStage({
   layout,
+  frame,
+  customColors,
+  bgMode,
+  onChangeBgMode,
   photos,
   activeSlotIndex,
   filterId,
@@ -29,12 +37,18 @@ export default function CameraStage({
   onGoToDecorate,
 }) {
   const videoRef = useRef(null);
+  const bgCanvasRef = useRef(null);
   const streamRef = useRef(null);
   const fileInputRef = useRef(null);
   const cancelAutoRef = useRef(false);
+  const segmenterRef = useRef(null);
+  const maskCanvasRef = useRef(null);
+  const maskImgDataRef = useRef(null);
+  const personCanvasRef = useRef(null);
 
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState('');
+  const [segmenterStatus, setSegmenterStatus] = useState('idle'); // idle | loading | ready | error
   const [facingMode, setFacingMode] = useState('user');
   const [mirror, setMirror] = useState(true);
   const [timerSec, setTimerSec] = useState(3);
@@ -47,6 +61,163 @@ export default function CameraStage({
   const filter = FILTERS.find((f) => f.id === filterId) || FILTERS[0];
   const filledCount = photos.filter(Boolean).length;
   const isComplete = filledCount >= layout.count;
+
+  const cycleBgMode = () => {
+    const next = bgMode === 'frame' ? 'blur' : bgMode === 'blur' ? 'original' : 'frame';
+    onChangeBgMode(next);
+  };
+
+  // Load MediaPipe Video Segmenter once when background replacement is active
+  useEffect(() => {
+    if (!cameraReady || bgMode === 'original') return;
+    if (segmenterRef.current) {
+      setSegmenterStatus('ready');
+      return;
+    }
+    let cancelled = false;
+    setSegmenterStatus('loading');
+    getVideoSegmenter()
+      .then((seg) => {
+        if (cancelled) return;
+        segmenterRef.current = seg;
+        setSegmenterStatus('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setSegmenterStatus('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cameraReady, bgMode]);
+
+  // Real-time background replacement render loop
+  useEffect(() => {
+    if (!cameraReady || bgMode === 'original' || segmenterStatus !== 'ready') return;
+    let rafId = null;
+    let lastVideoTime = -1;
+
+    if (!maskCanvasRef.current) maskCanvasRef.current = document.createElement('canvas');
+    if (!personCanvasRef.current) personCanvasRef.current = document.createElement('canvas');
+
+    const renderLoop = () => {
+      rafId = requestAnimationFrame(renderLoop);
+      const video = videoRef.current;
+      const displayCanvas = bgCanvasRef.current;
+      const segmenter = segmenterRef.current;
+      if (!video || !displayCanvas || !segmenter || video.readyState < 2 || !video.videoWidth) return;
+
+      if (video.currentTime === lastVideoTime) return;
+      lastVideoTime = video.currentTime;
+
+      const targetW = Math.min(720, video.videoWidth);
+      const targetH = Math.round((targetW / video.videoWidth) * video.videoHeight);
+
+      if (displayCanvas.width !== targetW || displayCanvas.height !== targetH) {
+        displayCanvas.width = targetW;
+        displayCanvas.height = targetH;
+      }
+
+      const personCanvas = personCanvasRef.current;
+      if (personCanvas.width !== targetW || personCanvas.height !== targetH) {
+        personCanvas.width = targetW;
+        personCanvas.height = targetH;
+      }
+
+      let hasMask = false;
+      try {
+        const result = segmenter.segmentForVideo(video, performance.now());
+        try {
+          const extracted = extractPersonMask(result);
+          if (extracted) {
+            writeAlphaMaskToCanvas(
+              maskCanvasRef.current,
+              extracted.data,
+              extracted.width,
+              extracted.height,
+              maskImgDataRef
+            );
+            hasMask = true;
+          }
+        } finally {
+          result.close();
+        }
+      } catch {
+        setSegmenterStatus('error');
+        return;
+      }
+
+      if (!hasMask) return;
+
+      const dCtx = displayCanvas.getContext('2d');
+      const pCtx = personCanvas.getContext('2d');
+
+      // 1. Draw background onto displayCanvas
+      if (bgMode === 'blur') {
+        dCtx.save();
+        dCtx.filter = `${filter.css !== 'none' ? filter.css + ' ' : ''}blur(14px)`;
+        if (mirror) {
+          dCtx.translate(targetW, 0);
+          dCtx.scale(-1, 1);
+        }
+        const pad = targetW * 0.04;
+        dCtx.drawImage(video, -pad, -pad, targetW + pad * 2, targetH + pad * 2);
+        dCtx.restore();
+      } else {
+        drawSlotBackground(dCtx, frame, 0, 0, targetW, targetH, customColors);
+      }
+
+      // 2. Draw filtered person onto personCanvas
+      pCtx.clearRect(0, 0, targetW, targetH);
+      pCtx.save();
+      if (filter.css && filter.css !== 'none') pCtx.filter = filter.css;
+      if (mirror) {
+        pCtx.translate(targetW, 0);
+        pCtx.scale(-1, 1);
+      }
+      pCtx.drawImage(video, 0, 0, targetW, targetH);
+      pCtx.restore();
+
+      if (filter.softSkin) {
+        pCtx.save();
+        pCtx.globalAlpha = filter.softSkin;
+        pCtx.filter = `${filter.css !== 'none' ? filter.css + ' ' : ''}blur(2px) brightness(1.06)`;
+        if (mirror) {
+          pCtx.translate(targetW, 0);
+          pCtx.scale(-1, 1);
+        }
+        pCtx.drawImage(video, 0, 0, targetW, targetH);
+        pCtx.restore();
+      }
+
+      if (filter.overlay) {
+        pCtx.save();
+        pCtx.globalCompositeOperation = filter.overlay.mode || 'soft-light';
+        pCtx.fillStyle = filter.overlay.color;
+        pCtx.fillRect(0, 0, targetW, targetH);
+        pCtx.restore();
+      }
+
+      // 3. Mask person using smoothed confidence alpha mask
+      pCtx.save();
+      pCtx.globalCompositeOperation = 'destination-in';
+      pCtx.imageSmoothingEnabled = true;
+      pCtx.filter = 'blur(1.5px)';
+      if (mirror) {
+        pCtx.translate(targetW, 0);
+        pCtx.scale(-1, 1);
+      }
+      pCtx.drawImage(maskCanvasRef.current, 0, 0, targetW, targetH);
+      pCtx.restore();
+
+      // 4. Composite masked person over themed backdrop
+      dCtx.drawImage(personCanvas, 0, 0);
+    };
+
+    rafId = requestAnimationFrame(renderLoop);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [cameraReady, bgMode, segmenterStatus, frame, customColors, filter, mirror]);
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -211,6 +382,23 @@ export default function CameraStage({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {/* Background Mode Toggle */}
+          <button
+            type="button"
+            onClick={cycleBgMode}
+            className={`cute-pill flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+              bgMode === 'frame'
+                ? 'bg-[#ffe0ef] text-[#b01c52]'
+                : bgMode === 'blur'
+                  ? 'bg-[#e6dcff] text-[#341f6b]'
+                  : 'bg-white text-[#4b3c52]'
+            }`}
+            title="Ubah background foto (Sesuai Frame / Blur Bokeh / Asli)"
+          >
+            <Layers className="h-3.5 w-3.5" />
+            {bgMode === 'frame' ? 'Bg Frame' : bgMode === 'blur' ? 'Bokeh' : 'Bg Asli'}
+          </button>
+
           {/* Timer cycle */}
           <button
             type="button"
@@ -258,7 +446,7 @@ export default function CameraStage({
         </div>
       </div>
 
-      {/* Live Video Stage */}
+        {/* Live Video Stage */}
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#22192b] sm:aspect-[4/3]">
         <video
           ref={videoRef}
@@ -270,8 +458,20 @@ export default function CameraStage({
           style={{ filter: filter.css }}
         />
 
-        {/* Color tint overlay matching canvas filter */}
-        {filter.overlay && cameraReady && (
+        {/* Soft-focus porcelain skin bloom matching canvas softSkin pass (when raw video visible) */}
+        {filter.softSkin && cameraReady && (bgMode === 'original' || segmenterStatus !== 'ready') && (
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backdropFilter: 'blur(1.8px) brightness(1.06)',
+              WebkitBackdropFilter: 'blur(1.8px) brightness(1.06)',
+              opacity: filter.softSkin,
+            }}
+          />
+        )}
+
+        {/* Color tint overlay matching canvas filter (when raw video visible) */}
+        {filter.overlay && cameraReady && (bgMode === 'original' || segmenterStatus !== 'ready') && (
           <div
             className="pointer-events-none absolute inset-0"
             style={{
@@ -279,6 +479,21 @@ export default function CameraStage({
               mixBlendMode: filter.overlay.mode,
             }}
           />
+        )}
+
+        {/* Real-time AI Segmented Backdrop Canvas */}
+        {cameraReady && bgMode !== 'original' && segmenterStatus === 'ready' && (
+          <canvas
+            ref={bgCanvasRef}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
+        )}
+
+        {/* AI Background Loading Indicator */}
+        {cameraReady && bgMode !== 'original' && segmenterStatus === 'loading' && (
+          <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-white/40 bg-[#2b2135]/65 px-2.5 py-1 text-[10.5px] font-bold text-white backdrop-blur-md">
+            <Loader2 className="h-3 w-3 animate-spin" /> Memuat Bg Frame...
+          </div>
         )}
 
         {/* Cute corner viewfinder guides */}
@@ -450,6 +665,15 @@ export default function CameraStage({
                         className="h-full w-full object-cover"
                         style={{ filter: filter.css }}
                       />
+                      {filter.overlay && (
+                        <div
+                          className="pointer-events-none absolute inset-0"
+                          style={{
+                            backgroundColor: filter.overlay.color,
+                            mixBlendMode: filter.overlay.mode,
+                          }}
+                        />
+                      )}
                       <button
                         type="button"
                         onClick={(e) => {

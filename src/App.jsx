@@ -9,6 +9,7 @@ import Navbar from './components/Navbar';
 import SupabaseModal from './components/SupabaseModal';
 import TemplateShowcase from './components/TemplateShowcase';
 import { getExportDimensions, LAYOUTS } from './data/layouts';
+import { FRAMES } from './data/frames';
 import {
   deleteGalleryPhoto,
   fetchGalleryPhotos,
@@ -26,7 +27,8 @@ export default function App() {
   // Photobooth state
   const [layoutId, setLayoutId] = useState('strip-4');
   const [frameId, setFrameId] = useState('strawberry-milk');
-  const [filterId, setFilterId] = useState('soft-glow');
+  const [filterId, setFilterId] = useState('clean-rosy');
+  const [bgMode, setBgMode] = useState('frame'); // frame | blur | original
   const [customColors, setCustomColors] = useState({
     bg: '#ffd6e8',
     accent: '#e84388',
@@ -68,6 +70,10 @@ export default function App() {
   const layout = useMemo(
     () => LAYOUTS.find((l) => l.id === layoutId) || LAYOUTS[0],
     [layoutId]
+  );
+  const frame = useMemo(
+    () => FRAMES.find((f) => f.id === frameId) || FRAMES[0],
+    [frameId]
   );
 
   const filledCount = photos.slice(0, layout.count).filter(Boolean).length;
@@ -222,6 +228,7 @@ export default function App() {
     showDate,
     showWatermark,
     customColors,
+    bgMode,
   });
 
   const handleDownload = async () => {
@@ -361,7 +368,7 @@ export default function App() {
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#2b2135] bg-[#ffe799] px-3 py-1 text-[11px] font-extrabold text-[#2b2135] shadow-[0_2px_0_#2b2135]">
-                  <Sparkles className="h-3 w-3" /> 15 Frame Lucu · Download s/d 4K
+                  <Sparkles className="h-3 w-3" /> {FRAMES.length} Frame Lucu · Download s/d 4K
                 </span>
                 <span className="hidden text-xs font-semibold text-[#6c5875] md:inline">
                   Cocok untuk Laptop & HP — jepret langsung atau unggah foto!
@@ -400,6 +407,10 @@ export default function App() {
               <div className={`${studioMode === 'camera' ? 'block' : 'hidden'} lg:block`}>
                 <CameraStage
                   layout={layout}
+                  frame={frame}
+                  customColors={customColors}
+                  bgMode={bgMode}
+                  onChangeBgMode={setBgMode}
                   photos={photos}
                   activeSlotIndex={activeSlotIndex}
                   filterId={filterId}
@@ -440,6 +451,7 @@ export default function App() {
                   showDate={showDate}
                   showWatermark={showWatermark}
                   customColors={customColors}
+                  bgMode={bgMode}
                   selectedStickerId={selectedStickerId}
                   onSelectSticker={setSelectedStickerId}
                   onUpdateSticker={handleUpdateSticker}
@@ -462,6 +474,8 @@ export default function App() {
                   onChangeFilter={setFilterId}
                   customColors={customColors}
                   onChangeCustomColors={setCustomColors}
+                  bgMode={bgMode}
+                  onChangeBgMode={setBgMode}
                   stickerCount={stickers.length}
                   onAddSticker={handleAddSticker}
                   onClearStickers={() => {

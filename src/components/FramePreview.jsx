@@ -14,6 +14,7 @@ export default function FramePreview({
   showDate,
   showWatermark,
   customColors,
+  bgMode = 'frame',
   selectedStickerId,
   onSelectSticker,
   onUpdateSticker,
@@ -45,6 +46,7 @@ export default function FramePreview({
         showDate,
         showWatermark,
         customColors,
+        bgMode,
         scale: 1,
         drawPlaceholders: true,
       });
@@ -53,7 +55,7 @@ export default function FramePreview({
     return () => {
       active = false;
     };
-  }, [layoutId, frameId, filterId, photos, caption, dateText, showDate, showWatermark, customColors]);
+  }, [layoutId, frameId, filterId, photos, caption, dateText, showDate, showWatermark, customColors, bgMode]);
 
   const startDrag = (e, sticker) => {
     e.stopPropagation();

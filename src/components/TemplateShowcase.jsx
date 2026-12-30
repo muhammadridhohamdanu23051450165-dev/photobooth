@@ -69,7 +69,7 @@ export default function TemplateShowcase({ onUseTemplate }) {
       <div className="cute-card flex flex-col justify-between gap-4 rounded-[28px] bg-gradient-to-r from-[#ffeaf3] via-[#f4edff] to-[#e6f9ff] p-5 sm:flex-row sm:items-center">
         <div>
           <div className="inline-flex items-center gap-1 rounded-full border-2 border-[#2b2135] bg-[#ffe799] px-2.5 py-0.5 text-[11px] font-extrabold text-[#2b2135]">
-            <Sparkles className="h-3 w-3" /> 15 Desain Frame Lucu & Aesthetic
+            <Sparkles className="h-3 w-3" /> {FRAMES.length} Desain Frame Lucu & Aesthetic
           </div>
           <h1 className="font-display mt-2 text-2xl font-bold text-[#2b2135] sm:text-3xl">
             Pilih Desain Favoritmu!
