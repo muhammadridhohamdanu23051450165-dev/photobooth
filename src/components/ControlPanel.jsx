@@ -16,6 +16,7 @@ import { FILTER_CATEGORIES, FILTERS } from '../data/filters';
 import { CUSTOM_SWATCHES, FRAME_CATEGORIES, FRAMES } from '../data/frames';
 import { getExportDimensions, LAYOUTS, RESOLUTIONS } from '../data/layouts';
 import { STICKER_CATEGORIES } from '../data/stickers';
+import { getFrameDecor } from '../utils/renderPhotobooth';
 
 const TABS = [
   { id: 'frame', label: 'Frame', icon: Palette },
@@ -154,6 +155,8 @@ export default function ControlPanel({
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {filteredFrames.map((f) => {
                 const active = f.id === frameId;
+                const decor = getFrameDecor(f.id);
+                const previewEmojis = (decor.emojis || [f.emoji]).slice(0, 3);
                 return (
                   <button
                     key={f.id}
@@ -166,15 +169,27 @@ export default function ControlPanel({
                     }`}
                   >
                     <div
-                      className="flex h-12 w-full items-center justify-between rounded-xl border border-[#2b2135]/15 px-2.5"
+                      className="relative flex h-12 w-full items-center justify-between overflow-hidden rounded-xl border border-[#2b2135]/15 px-2.5"
                       style={{
                         background: `linear-gradient(135deg, ${f.swatch[0]} 55%, ${f.swatch[1]} 100%)`,
                       }}
                     >
-                      <span className="text-xl drop-shadow-sm">{f.emoji}</span>
-                      {active && (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2b2135] text-white">
+                      <div className="flex items-center gap-0.5">
+                        <span className="text-xl drop-shadow-sm">{f.emoji}</span>
+                        <span className="text-xs opacity-90 drop-shadow-sm -rotate-6">
+                          {previewEmojis[1] !== f.emoji ? previewEmojis[1] : previewEmojis[2]}
+                        </span>
+                        <span className="text-[11px] opacity-85 drop-shadow-sm rotate-12">
+                          {previewEmojis[2] !== f.emoji ? previewEmojis[2] : previewEmojis[0]}
+                        </span>
+                      </div>
+                      {active ? (
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2b2135] text-white">
                           <Check className="h-3 w-3" />
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[8.5px] font-extrabold text-[#2b2135] shadow-xs">
+                          {decor.tag?.text || f.badge}
                         </span>
                       )}
                     </div>

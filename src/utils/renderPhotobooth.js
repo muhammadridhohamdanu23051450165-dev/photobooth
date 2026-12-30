@@ -1578,6 +1578,338 @@ function drawHeaderAndFooter(ctx, layout, frame, meta, resolvedColors) {
   ctx.restore();
 }
 
+function drawEmoji(ctx, emoji, x, y, size, rotationDeg = 0, alpha = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (rotationDeg) ctx.rotate((rotationDeg * Math.PI) / 180);
+  ctx.globalAlpha = alpha;
+  ctx.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(43, 33, 53, 0.2)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 2;
+  ctx.fillText(emoji, 0, 2);
+  ctx.restore();
+}
+
+function drawPillTag(ctx, text, x, y, bg, fg, border, rotationDeg = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (rotationDeg) ctx.rotate((rotationDeg * Math.PI) / 180);
+  ctx.font = '800 13px "Fredoka", sans-serif';
+  const metrics = ctx.measureText(text);
+  const padX = 11;
+  const bw = metrics.width + padX * 2;
+  const bh = 24;
+  ctx.fillStyle = 'rgba(43, 33, 53, 0.22)';
+  roundRect(ctx, -bw / 2 + 2, -bh / 2 + 3, bw, bh, 999);
+  ctx.fill();
+  ctx.fillStyle = bg;
+  roundRect(ctx, -bw / 2, -bh / 2, bw, bh, 999);
+  ctx.fill();
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, 1);
+  ctx.restore();
+}
+
+const FRAME_DECOR = {
+  'birthday-party': {
+    emojis: ['🎂', '🥳', '🎈', '🎁', '🎉', '🧁', '🍰', '✨'],
+    tag: { text: 'HBD! 🎂', bg: '#ff5d9e', fg: '#ffffff', border: '#2b2135' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawBalloon(ctx, x, y, sz * 0.9, i % 4 === 0 ? '#ff6ba8' : '#72cfff')
+        : drawSparkle(ctx, x, y, sz * 0.45, '#ffd166'),
+  },
+  'new-year-eve': {
+    emojis: ['🎆', '🥂', '🎇', '✨', '🥳', '🍾', '🌟', '🎊'],
+    tag: { text: '2027 ✨', bg: '#ffd166', fg: '#10152b', border: '#ffffff' },
+    charm: (ctx, x, y, sz, i) =>
+      drawFirework(ctx, x, y, sz * 0.65, i % 2 === 0 ? '#ffd166' : '#ff85b3'),
+  },
+  'anniversary-love': {
+    emojis: ['💍', '💐', '💕', '🥂', '💌', '❤️', '🕊️', '💖'],
+    tag: { text: 'LOVE ♥', bg: '#ffd6e5', fg: '#8d1131', border: '#d6456b' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawHeart(ctx, x, y - sz * 0.25, sz * 0.72, '#e05378')
+        : drawRings(ctx, x, y, sz * 0.75, '#d99b52'),
+  },
+  'graduation-day': {
+    emojis: ['🎓', '📜', '💐', '🏆', '⭐', '👏', '🎉', '✨'],
+    tag: { text: 'CONGRATS 🎓', bg: '#1f3a6d', fg: '#ffd166', border: '#e9b949' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawGradCap(ctx, x, y, sz * 0.95, '#1f3a6d', '#e9b949')
+        : drawSparkle(ctx, x, y, sz * 0.48, '#e9b949'),
+  },
+  'eid-mubarak': {
+    emojis: ['🌙', '🕌', '✨', '🪔', '🌟', '💚', '🤲', '🌸'],
+    tag: { text: 'MUBARAK ✨', bg: '#1f7a5c', fg: '#fff5d6', border: '#d6aa47' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawCrescent(ctx, x, y, sz * 0.85, '#d6aa47')
+        : drawLantern(ctx, x, y, sz * 0.85, '#d6aa47', '#1f7a5c'),
+  },
+  'christmas-joy': {
+    emojis: ['🎄', '🎅', '⛄', '🎁', '❄️', '🔔', '🦌', '✨'],
+    tag: { text: 'HOLLY ♥', bg: '#d63447', fg: '#ffffff', border: '#2d7a4f' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawSnowflake(ctx, x, y, sz * 0.48, '#7cc0ff')
+        : drawSparkle(ctx, x, y, sz * 0.45, '#e9b949'),
+  },
+  'mickey-classic': {
+    emojis: ['🐭', '🎀', '🧤', '❤️', '💛', '🖤', '⭐', '✨'],
+    tag: { text: 'OH BOY!', bg: '#e02424', fg: '#ffd23f', border: '#171717' },
+    charm: (ctx, x, y, sz, i) =>
+      drawMickeySilhouette(ctx, x, y, sz * 0.95, '#171717', i % 2 === 1),
+  },
+  'hello-kitty': {
+    emojis: ['🐱', '🎀', '🍓', '🍎', '💗', '🥛', '🌸', '✨'],
+    tag: { text: 'KAWAII ♡', bg: '#ff3b7f', fg: '#ffffff', border: '#33222b' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawBow(ctx, x, y, sz * 0.9, '#ff3b7f', '#33222b')
+        : drawHeart(ctx, x, y - sz * 0.2, sz * 0.65, '#ff77aa'),
+  },
+  'spongebob-fun': {
+    emojis: ['🧽', '🍍', '⭐', '🦀', '🫧', '🍔', '🌊', '🐠'],
+    tag: { text: "I'M READY!", bg: '#29a8e0', fg: '#ffffff', border: '#4a3200' },
+    charm: (ctx, x, y, sz, i) =>
+      drawFlowerCloud(ctx, x, y, sz * 0.9, ['#ff77aa', '#66d7ee', '#a6e22e', '#ff9f43'][i % 4]),
+  },
+  'doraemon-sky': {
+    emojis: ['🔔', '🤖', '🐱', '🚁', '☁️', '🥞', '💙', '✨'],
+    tag: { text: '4D POCKET', bg: '#e63946', fg: '#ffe066', border: '#ffffff' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawGoldBell(ctx, x, y, sz * 0.85)
+        : drawCloud(ctx, x, y, sz * 0.85, 'rgba(255,255,255,0.92)'),
+  },
+  'pikachu-zap': {
+    emojis: ['⚡', '💛', '🔥', '💥', '🌟', '❤️', '✨', '🎮'],
+    tag: { text: 'PIKA ⚡', bg: '#e63946', fg: '#ffffff', border: '#2b2135' },
+    charm: (ctx, x, y, sz) => drawBolt(ctx, x, y, sz * 0.9, '#e63946'),
+  },
+  'cinnamoroll-sky': {
+    emojis: ['☁️', '🐶', '🩵', '🎀', '🧁', '🌸', '✨', '⭐'],
+    tag: { text: 'FLUFFY ♡', bg: '#ffffff', fg: '#235280', border: '#54a6eb' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawCloud(ctx, x, y, sz * 0.9, '#ffffff')
+        : drawSparkle(ctx, x, y, sz * 0.48, '#ffb8d2'),
+  },
+  'strawberry-milk': {
+    emojis: ['🍓', '🥛', '🍰', '🩷', '🎀', '💌', '✨', '🌸'],
+    tag: { text: '100% SWEET', bg: '#ff5c93', fg: '#ffffff', border: '#ffffff' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawStrawberry(ctx, x, y, sz * 0.9)
+        : drawHeart(ctx, x, y - sz * 0.2, sz * 0.68, '#ff7aa8'),
+  },
+  'coquette-ribbon': {
+    emojis: ['🎀', '🦢', '🩰', '🤍', '🌷', '🕯️', '💗', '✨'],
+    tag: { text: 'XOXO 🎀', bg: '#ffdde9', fg: '#8d435f', border: '#b05b7b' },
+    charm: (ctx, x, y, sz) => drawBow(ctx, x, y, sz * 0.85, '#ffb8d1', '#b05b7b'),
+  },
+  'y2k-chrome': {
+    emojis: ['💿', '👾', '⚡', '🦋', '📱', '💜', '🌐', '✨'],
+    tag: { text: 'Y2K.EXE', bg: '#231f4d', fg: '#89e9ff', border: '#635bff' },
+    charm: (ctx, x, y, sz, i) =>
+      drawSparkle(ctx, x, y, sz * 0.5, i % 2 === 0 ? '#635bff' : '#ffffff'),
+  },
+  'matcha-cream': {
+    emojis: ['🍵', '🍡', '🌿', '🫧', '🤍', '🍀', '💚', '✨'],
+    tag: { text: 'MATCHA ♡', bg: '#5f8f54', fg: '#ffffff', border: '#36582e' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawHeart(ctx, x, y - sz * 0.2, sz * 0.65, '#8cb880')
+        : drawSparkle(ctx, x, y, sz * 0.45, '#5f8f54'),
+  },
+  'classic-film': {
+    emojis: ['🎞️', '📷', '🎬', '🍿', '⭐', '🖤', '✨', '📽️'],
+    tag: { text: 'ISO 400', bg: '#f5b041', fg: '#1c1a22', border: '#f8e9d2' },
+    charm: (ctx, x, y, sz) => drawSparkle(ctx, x, y, sz * 0.42, '#f5b041'),
+    skipSideRail: true,
+  },
+  'cloud-dream': {
+    emojis: ['☁️', '🌈', '🌙', '⭐', '🫧', '🦋', '🩵', '✨'],
+    tag: { text: 'DREAMY ☁️', bg: '#56a3eb', fg: '#ffffff', border: '#ffffff' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawCloud(ctx, x, y, sz * 0.85, '#ffffff')
+        : drawSparkle(ctx, x, y, sz * 0.45, '#ffe066'),
+  },
+  'sunny-check': {
+    emojis: ['🌼', '🐝', '🧺', '🍋', '☀️', '🌻', '💛', '✨'],
+    tag: { text: 'SUNNY! 🌼', bg: '#e59a1a', fg: '#ffffff', border: '#7a4f06' },
+    charm: (ctx, x, y, sz) => drawDaisy(ctx, x, y, sz * 0.9),
+  },
+  'daily-news': {
+    emojis: ['📰', '☕', '✒️', '📸', '🗞️', '👓', '⭐', '✨'],
+    tag: { text: 'EXTRA!', bg: '#23201e', fg: '#f4efe6', border: '#23201e' },
+    charm: (ctx, x, y, sz) => drawSparkle(ctx, x, y, sz * 0.36, '#23201e'),
+  },
+  'midnight-berry': {
+    emojis: ['🌙', '🪐', '✨', '🔮', '💫', '💜', '🌟', '🩷'],
+    tag: { text: 'STARLIGHT', bg: '#ff8bd1', fg: '#241a3f', border: '#7ce7ff' },
+    charm: (ctx, x, y, sz, i) =>
+      drawSparkle(ctx, x, y, sz * 0.48, i % 2 === 0 ? '#ffe07a' : '#ff9ee0'),
+  },
+  'cherry-checker': {
+    emojis: ['🍒', '🍨', '🥤', '🍟', '❤️', '🎀', '🍰', '✨'],
+    tag: { text: 'CHERRY ♥', bg: '#d9264f', fg: '#ffffff', border: '#8d1131' },
+    charm: (ctx, x, y, sz) => drawCherry(ctx, x, y, sz * 0.9),
+  },
+  'grape-soda': {
+    emojis: ['🍇', '🫧', '🧃', '💜', '🍬', '🌟', '🦄', '✨'],
+    tag: { text: 'FIZZY POP!', bg: '#8a52e5', fg: '#ffffff', border: '#ffffff' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawHeart(ctx, x, y - sz * 0.2, sz * 0.65, '#8a52e5')
+        : drawSparkle(ctx, x, y, sz * 0.45, '#ffffff'),
+  },
+  'kawaii-bento': {
+    emojis: ['🍑', '🍱', '🍙', '🌸', '🧡', '🐾', '🍡', '✨'],
+    tag: { text: 'PEACHY ♡', bg: '#ef7650', fg: '#ffffff', border: '#8c3b20' },
+    charm: (ctx, x, y, sz) => drawHeart(ctx, x, y - sz * 0.2, sz * 0.65, '#ef7650'),
+  },
+  'kraft-scrapbook': {
+    emojis: ['📔', '📎', '🌻', '🍂', '💌', '🧸', '☕', '✨'],
+    tag: { text: 'MEMORY', bg: '#7a5230', fg: '#fff4de', border: '#fff4de' },
+    charm: (ctx, x, y, sz, i) =>
+      i % 2 === 0
+        ? drawHeart(ctx, x, y - sz * 0.2, sz * 0.6, '#d96b6b')
+        : drawSparkle(ctx, x, y, sz * 0.42, '#fff4de'),
+  },
+  'seoul-minimal': {
+    emojis: ['🤍', '🕊️', '🌷', '🎧', '☕', '🖤', '🫧', '✨'],
+    tag: { text: 'SEOUL · 26', bg: '#2b2135', fg: '#fdfcfb', border: '#2b2135' },
+    charm: (ctx, x, y, sz) => drawSparkle(ctx, x, y, sz * 0.38, '#2b2135'),
+  },
+  'custom-solid': {
+    emojis: ['🎨', '✨', '💖', '🌈', '⭐', '🎀', '💫', '🥳'],
+    tag: { text: 'CUSTOM ♡', bg: '#ffffff', fg: '#2b2135', border: '#2b2135' },
+    charm: (ctx, x, y, sz, i) =>
+      drawSparkle(ctx, x, y, sz * 0.45, i % 2 === 0 ? '#ffffff' : '#2b2135'),
+  },
+};
+
+export function getFrameDecor(frameId) {
+  return FRAME_DECOR[frameId] || FRAME_DECOR['custom-solid'];
+}
+
+function drawFrameForeground(ctx, layout, frame, resolvedColors) {
+  const { width, height, headerHeight, footerHeight, slots } = layout;
+  const decor = getFrameDecor(frame.id);
+  const emojis = decor.emojis || ['✨', '💖', '🎀', '⭐'];
+  const firstSlot = slots[0];
+  const marginX = firstSlot ? Math.max(18, firstSlot.x * 0.48) : 24;
+  const cornerX = frame.id === 'classic-film' ? 54 : 34;
+
+  // 1. Left & right margin rail (alternating emojis & theme vector charms)
+  if (!decor.skipSideRail && height > 700) {
+    const startY = headerHeight + 55;
+    const endY = height - footerHeight - 55;
+    const railCount = height > 1300 ? 5 : 4;
+    for (let i = 0; i < railCount; i++) {
+      const yPos = startY + ((endY - startY) * (i + 0.5)) / railCount;
+      const leftEmoji = emojis[i % emojis.length];
+      const rightEmoji = emojis[(i + 3) % emojis.length];
+      if (i % 2 === 0) {
+        drawEmoji(ctx, leftEmoji, marginX, yPos, 24, -14);
+        drawEmoji(ctx, rightEmoji, width - marginX, yPos, 24, 14);
+      } else {
+        decor.charm?.(ctx, marginX, yPos, 22, i);
+        decor.charm?.(ctx, width - marginX, yPos, 22, i + 1);
+      }
+    }
+  }
+
+  // 2. Cute overlapping slot-corner emojis & mini charms (Purikura/Life4Cuts vibe)
+  slots.forEach((slot, idx) => {
+    const eTop = emojis[(idx * 2) % emojis.length];
+    const eBottom = emojis[(idx * 2 + 1) % emojis.length];
+    const even = idx % 2 === 0;
+    const cornerSize = Math.min(30, Math.max(22, Math.round(slot.w * 0.075)));
+
+    // Top corner charm/emoji hugging slot border
+    if (even) {
+      drawEmoji(ctx, eTop, slot.x + 6, slot.y + 4, cornerSize, -14);
+      if (decor.charm) {
+        decor.charm(ctx, slot.x + slot.w - 8, slot.y + 6, cornerSize * 0.9, idx);
+      }
+      drawEmoji(ctx, eBottom, slot.x + slot.w - 8, slot.y + slot.h - 6, cornerSize - 2, 12);
+    } else {
+      drawEmoji(ctx, eTop, slot.x + slot.w - 6, slot.y + 4, cornerSize, 14);
+      if (decor.charm) {
+        decor.charm(ctx, slot.x + 8, slot.y + 6, cornerSize * 0.9, idx);
+      }
+      drawEmoji(ctx, eBottom, slot.x + 8, slot.y + slot.h - 6, cornerSize - 2, -12);
+    }
+  });
+
+  // 3. Center crossroads ornament on 2x2 / 2x3 / collage-3 grids
+  if ((layout.id === 'grid-2x2' || layout.id === 'grid-2x3') && slots.length >= 4) {
+    const midX = width / 2;
+    const midY1 = slots[0].y + slots[0].h + (slots[2].y - (slots[0].y + slots[0].h)) / 2;
+    drawEmoji(ctx, emojis[0], midX, midY1, 30, 0);
+    if (layout.id === 'grid-2x3' && slots.length >= 6) {
+      const midY2 = slots[2].y + slots[2].h + (slots[4].y - (slots[2].y + slots[2].h)) / 2;
+      drawEmoji(ctx, emojis[2], midX, midY2, 30, 0);
+    }
+  } else if (layout.id === 'collage-3' && slots.length >= 3) {
+    const midX = width / 2;
+    const midY = slots[0].y + slots[0].h + (slots[1].y - (slots[0].y + slots[0].h)) / 2;
+    drawEmoji(ctx, emojis[0], midX, midY, 30, 0);
+  }
+
+  // 4. Header & Footer corner emojis + cute theme pill tag
+  if (headerHeight >= 110 && frame.id !== 'y2k-chrome' && frame.id !== 'daily-news') {
+    drawEmoji(ctx, emojis[0], cornerX, 34, 28, -16);
+    drawEmoji(ctx, emojis[1], width - cornerX, 34, 28, 16);
+    if (width >= 860) {
+      drawEmoji(ctx, emojis[4 % emojis.length], 116, headerHeight * 0.56, 26, -10);
+      drawEmoji(ctx, emojis[5 % emojis.length], width - 116, headerHeight * 0.56, 26, 10);
+    }
+  } else if (frame.id === 'y2k-chrome' && headerHeight >= 110) {
+    drawEmoji(ctx, '💿', 46, 110, 26, -12);
+    drawEmoji(ctx, '👾', width - 46, 110, 26, 12);
+  }
+
+  // Footer side emojis & tilted cute badge tag
+  if (frame.id !== 'daily-news') {
+    const fTop = height - footerHeight + 28;
+    const fBot = height - 34;
+    drawEmoji(ctx, emojis[2 % emojis.length], cornerX, fBot, 26, -14);
+    drawEmoji(ctx, emojis[3 % emojis.length], width - cornerX, fBot, 26, 14);
+    if (decor.tag) {
+      const tagBg = frame.id === 'custom-solid' ? resolvedColors.accent : decor.tag.bg;
+      const tagFg = frame.id === 'custom-solid' ? '#ffffff' : decor.tag.fg;
+      const tagX = layout.id === 'wide-4' ? width - 118 : width - 78;
+      const tagY = layout.id === 'wide-4' ? height - footerHeight * 0.5 : fTop;
+      drawPillTag(ctx, decor.tag.text, tagX, tagY, tagBg, tagFg, decor.tag.border, 7);
+    }
+    if (width >= 860) {
+      drawEmoji(ctx, emojis[6 % emojis.length], 96, height - footerHeight * 0.45, 26, -8);
+      if (layout.id === 'wide-4') {
+        drawEmoji(ctx, emojis[7 % emojis.length], width - 220, height - footerHeight * 0.45, 24, 8);
+      }
+    }
+  } else {
+    // Donad Times newspaper corner emoji accents
+    drawEmoji(ctx, '📰', 42, 46, 26, -10);
+    drawEmoji(ctx, '☕', width - 42, 46, 26, 10);
+  }
+}
+
 export function formatCuteDate(date = new Date()) {
   const d = String(date.getDate()).padStart(2, '0');
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -1722,7 +2054,10 @@ export async function renderPhotoboothCanvas(canvas, options) {
     resolvedColors
   );
 
-  // 4. Placed stickers (normalized x,y in 0..1 relative to layout)
+  // 4. Foreground frame decorations & theme emojis
+  drawFrameForeground(ctx, layout, frame, resolvedColors);
+
+  // 5. Placed stickers (normalized x,y in 0..1 relative to layout)
   stickers.forEach((sticker) => {
     ctx.save();
     ctx.translate(sticker.x * layout.width, sticker.y * layout.height);
